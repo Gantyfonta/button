@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Global Click Button — HD</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --bg:#0f1724;
+      --accent1:#7c3aed;
+      --accent2:#06b6d4;
+    }
+    html,body { height:100%; margin:0; background:var(--bg); color:white;
+      font-family: Inter, Arial, sans-serif; }
+    .stage { display:grid; place-items:center; height:100vh; text-align:center; }
+    #clicker {
+      --size: clamp(160px, 24vw, 360px);
+      width:var(--size); height:var(--size);
+      border-radius:999px; border:none; cursor:pointer;
+      font-size:1.5rem; font-weight:bold; color:white;
+      background: radial-gradient(circle at 30% 30%, var(--accent1), var(--accent2));
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      transition: transform 0.1s;
+    }
+    #clicker:active { transform: scale(0.96); }
+    #count { font-size:2.5rem; margin-top:1rem; }
+    #status { margin-top:.5rem; font-size:.9rem; opacity:.8; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div>
+      <button id="clicker">Click Me!</button>
+      <div id="count">—</div>
+      <div id="status">Connecting…</div>
+    </div>
+  </div>
+
+  <script type="module">
+    // ✅ Your Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7zW5mXCj6YDrBc5U7anh_DEnXpXyQqJI",
+      authDomain: "button-bdcd4.firebaseapp.com",
+      projectId: "button-bdcd4",
+      storageBucket: "button-bdcd4.appspot.com", // fixed
+      messagingSenderId: "441174271240",
+      appId: "1:441174271240:web:690cfe842d9cf909a278bd",
+      measurementId: "G-Q51K6H5V8H"
+    };
+
+    // Firebase v9 modular imports
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-analytics.js";
+    import {
+      getFirestore, doc, onSnapshot, setDoc, updateDoc,
+      serverTimestamp, increment
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+    // Init
+    const app = initializeApp(firebaseConfig);
+    getAnalytics(app); // optional
+    const db = getFirestore(app);
+
+    const counterDoc = doc(db, "clickGame", "globalCounter");
+    const countEl = document.getElementById("count");
+    const statusEl = document.getElementById("status");
+    const clicker = document.getElementById("clicker");
+
+    // Ensure the doc exists
+    await setDoc(counterDoc, { total: 0, lastClicked: null }, { merge: true });
+
+    // Listen in realtime
+    onSnapshot(counterDoc, (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        countEl.textContent = data.total ?? 0;
+        statusEl.textContent = "Connected";
+      }
+    }, (err) => {
+      console.error(err);
+      statusEl.textContent = "Error connecting";
+    });
+
+    // Click event
+    clicker.addEventListener("click", async () => {
+      statusEl.textContent = "Updating…";
+      try {
+        await updateDoc(counterDoc, {
+          total: increment(1),
+          lastClicked: serverTimestamp()
+        });
+      } catch (err) {
+        console.error("Update failed", err);
+        statusEl.textContent = "Write failed";
+      }
+    });
+  </script>
+</body>
+</html>
